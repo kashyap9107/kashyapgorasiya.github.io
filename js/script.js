@@ -268,7 +268,7 @@
         ['Research', '<p>Developed an end-to-end UAV-based traffic-rule enforcement pipeline integrating deep-learning detection, helmet-violation analysis, license-plate localization, and recognition for real-time aerial surveillance.</p>'],
         ['Results', '<ul><li>99.30% mAP@50 with YOLOv11m</li><li>87.88% mAP@50:95 with RF-DETR Base</li><li>92.38% Word Accuracy and 2.42% CER with TESTR</li><li>~104 ms end-to-end latency for YOLO + TESTR</li></ul>'],
         ['Approach', '<p>Applied semi-supervised learning with YOLO-based detectors, CBAM, SAHI, RF-DETR, TESTR, UNITS, HTS-based OCR, and spatial association for dynamic traffic scenes.</p>'],
-        ['Patent', '<p>AI-enabled drone system for automated traffic rule violation monitoring. Application No. <strong>202521129482</strong>; approval pending.</p>']
+        ['Patent', '<p>Approved patent for an AI-enabled drone system for automated traffic rule violation monitoring.</p><p><strong>Patent No.:</strong> 612175<br><strong>Application No.:</strong> 202521129482</p>']
       ]
     },
     {
@@ -395,6 +395,29 @@
     }
     showModal();
   };
+
+  const openPatentDetails = () => {
+    modalTitle.textContent = 'Patent Approved';
+    modalCategory.textContent = 'INTELLECTUAL PROPERTY INDIA';
+    modalBody.innerHTML = `
+      <div class="modal-section">
+        <h4>Patent Details</h4>
+        <p><strong>Patent No.:</strong> 612175</p>
+        <p><strong>Application No.:</strong> 202521129482</p>
+      </div>
+      <div class="modal-section">
+        <h4>Invention Title</h4>
+        <p>System and method of artificial intelligence based traffic management using unmanned aerial vehicles</p>
+      </div>`;
+    modalExtraLinks.innerHTML = '';
+    modalLink.classList.add('d-none');
+    modalLink.removeAttribute('href');
+    showModal();
+  };
+
+  document.querySelectorAll('[data-patent]').forEach(card => {
+    card.addEventListener('click', openPatentDetails);
+  });
 
   /* ──────────────────────────────────────────────
      Project filter buttons

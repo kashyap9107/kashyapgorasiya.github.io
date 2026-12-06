@@ -10,18 +10,38 @@
   const navLinks = [...document.querySelectorAll('.nav-link')];
   const sections = navLinks.map(link => document.querySelector(link.getAttribute('href'))).filter(Boolean);
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const protectedImageSelector = '.profile-img, #galleryCarousel img';
 
   year.textContent = new Date().getFullYear();
+
+  document.addEventListener('contextmenu', event => {
+    if (event.target instanceof Element && event.target.closest(protectedImageSelector)) event.preventDefault();
+  });
+  document.addEventListener('dragstart', event => {
+    if (event.target instanceof Element && event.target.closest(protectedImageSelector)) event.preventDefault();
+  });
+  document.addEventListener('keydown', event => {
+    const key = event.key.toLowerCase();
+    if ((event.ctrlKey || event.metaKey) && (key === 's' || key === 'p')) event.preventDefault();
+  });
 
   /* ──────────────────────────────────────────────
      Scroll handling — navbar & back-to-top
   ────────────────────────────────────────────── */
-  const onScroll = () => {
+  const updateScrollState = () => {
     nav.classList.toggle('scrolled', window.scrollY > 20);
     backTop.classList.toggle('show', window.scrollY > 500);
   };
+  let scrollFrame = 0;
+  const onScroll = () => {
+    if (scrollFrame) return;
+    scrollFrame = requestAnimationFrame(() => {
+      scrollFrame = 0;
+      updateScrollState();
+    });
+  };
   window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
+  updateScrollState();
 
   backTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' }));
 
@@ -129,6 +149,8 @@
     let currentIndex = items.findIndex(item => item.classList.contains('active'));
     if (currentIndex < 0) currentIndex = 0;
     let autoPlayTimer = null;
+    let isVisible = !('IntersectionObserver' in window);
+    let isHovered = false;
 
     const goToSlide = (index) => {
       if (index < 0) index = items.length - 1;
@@ -140,7 +162,7 @@
 
     const startAutoPlay = () => {
       stopAutoPlay();
-      if (carousel.dataset.ride === 'carousel') {
+      if (carousel.dataset.ride === 'carousel' && isVisible && !isHovered && !document.hidden && !reducedMotion) {
         autoPlayTimer = setInterval(() => goToSlide(currentIndex + 1), interval);
       }
     };
@@ -166,9 +188,21 @@
       btn.addEventListener('click', () => { goToSlide(currentIndex + 1); startAutoPlay(); });
     });
 
-    // Pause on hover
-    carousel.addEventListener('mouseenter', stopAutoPlay);
-    carousel.addEventListener('mouseleave', startAutoPlay);
+    // Keep the carousel idle when it is offscreen, hovered, or in a background tab.
+    carousel.addEventListener('mouseenter', () => { isHovered = true; stopAutoPlay(); });
+    carousel.addEventListener('mouseleave', () => { isHovered = false; startAutoPlay(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopAutoPlay();
+      else startAutoPlay();
+    });
+    if ('IntersectionObserver' in window) {
+      const carouselObserver = new IntersectionObserver(([entry]) => {
+        isVisible = entry.isIntersecting;
+        if (isVisible) startAutoPlay();
+        else stopAutoPlay();
+      }, { rootMargin: '100px' });
+      carouselObserver.observe(carousel);
+    }
 
     // Start auto-play
     startAutoPlay();
@@ -194,6 +228,7 @@
     modalElement.classList.remove('show');
     modalElement.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
+    modalBody.querySelector('.resume-preview')?.remove();
   };
 
   // Close modal buttons
@@ -209,6 +244,16 @@
   // Close modal with Escape key
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && modalElement?.classList.contains('show')) hideModal();
+  });
+
+  document.querySelector('[data-resume-preview]')?.addEventListener('click', () => {
+    modalTitle.textContent = 'Resume';
+    modalCategory.textContent = 'KASHYAP GORASIYA';
+    modalBody.innerHTML = '<iframe class="resume-preview" title="Resume preview" src="assets/documents/Kashyap_CV.pdf#toolbar=0&amp;navpanes=0" loading="lazy" referrerpolicy="no-referrer"></iframe>';
+    modalExtraLinks.innerHTML = '';
+    modalLink.classList.add('d-none');
+    modalLink.removeAttribute('href');
+    showModal();
   });
 
   /* ──────────────────────────────────────────────
@@ -458,34 +503,35 @@
     '.certificate-banner', '.metric', '.profile-badge', '.hero-chips span',
     '.contact-list a', '.certificate-action', '.navbar'
   ].join(',');
-  let pointerFrame = 0;
-  let latestPointerEvent = null;
-  document.addEventListener('pointermove', event => {
-    if (event.pointerType === 'touch' || reducedMotion) return;
-    latestPointerEvent = event;
-    if (pointerFrame) return;
-    pointerFrame = requestAnimationFrame(() => {
-      pointerFrame = 0;
-      const pointer = latestPointerEvent;
-      if (!pointer) return;
-      const tile = pointer.target.closest(crystalSelector);
-      if (!tile) return;
-      const rect = tile.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const x = Math.max(0, Math.min(100, ((pointer.clientX - rect.left) / rect.width) * 100));
-      const y = Math.max(0, Math.min(100, ((pointer.clientY - rect.top) / rect.height) * 100));
-      tile.style.setProperty('--shine-x', `${x}%`);
-      tile.style.setProperty('--shine-y', `${y}%`);
-      tile.classList.add('crystal-tracking');
-    });
-  }, { passive: true });
+  if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    let pointerFrame = 0;
+    let latestPointerEvent = null;
+    document.addEventListener('pointermove', event => {
+      latestPointerEvent = event;
+      if (pointerFrame || reducedMotion) return;
+      pointerFrame = requestAnimationFrame(() => {
+        pointerFrame = 0;
+        const pointer = latestPointerEvent;
+        if (!pointer) return;
+        const tile = pointer.target.closest(crystalSelector);
+        if (!tile) return;
+        const rect = tile.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const x = Math.max(0, Math.min(100, ((pointer.clientX - rect.left) / rect.width) * 100));
+        const y = Math.max(0, Math.min(100, ((pointer.clientY - rect.top) / rect.height) * 100));
+        tile.style.setProperty('--shine-x', `${x}%`);
+        tile.style.setProperty('--shine-y', `${y}%`);
+        tile.classList.add('crystal-tracking');
+      });
+    }, { passive: true });
 
-  document.addEventListener('pointerout', event => {
-    const tile = event.target.closest(crystalSelector);
-    if (!tile || tile.contains(event.relatedTarget)) return;
-    latestPointerEvent = null;
-    tile.classList.remove('crystal-tracking');
-    tile.style.removeProperty('--shine-x');
-    tile.style.removeProperty('--shine-y');
-  });
+    document.addEventListener('pointerout', event => {
+      const tile = event.target.closest(crystalSelector);
+      if (!tile || tile.contains(event.relatedTarget)) return;
+      latestPointerEvent = null;
+      tile.classList.remove('crystal-tracking');
+      tile.style.removeProperty('--shine-x');
+      tile.style.removeProperty('--shine-y');
+    });
+  }
 })();

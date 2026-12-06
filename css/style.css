@@ -1289,9 +1289,10 @@ button { cursor: pointer; font-family: var(--font); }
 .modal.show { display: flex; opacity: 1; }
 
 .modal-dialog {
-  width: 100%;
+  width: min(calc(100vw - 24px), 800px);
   max-width: 800px;
   max-height: 90vh;
+  max-height: 90dvh;
   display: flex;
   flex-direction: column;
 }
@@ -1300,6 +1301,8 @@ button { cursor: pointer; font-family: var(--font); }
 .modal-lg { max-width: 800px; }
 
 .modal-content {
+  width: 100%;
+  min-width: 0;
   background: rgba(18, 18, 30, 0.95);
   border: 1px solid var(--border-glass);
   border-radius: var(--radius);
@@ -1308,6 +1311,7 @@ button { cursor: pointer; font-family: var(--font); }
   display: flex;
   flex-direction: column;
   max-height: 90vh;
+  max-height: 90dvh;
   position: relative;
 }
 .modal-content::before {
@@ -2156,4 +2160,51 @@ html, body, .modal-body, #navMenu {
 }
 @media (prefers-reduced-motion: reduce) {
   .medal-glass::after, .patent-gold::after { animation: none; }
+}
+
+@media (max-width: 767.98px), (hover: none), (pointer: coarse) {
+  body { background-attachment: scroll; }
+  body::before, body::after, .panel::after, .focus-card::after, .skill-card::after,
+  .achievement-card::after, .contact-panel::after, .contact-side::after,
+  .research-card::after, .education-card::after, .accordion-item::after,
+  .certificate-banner::after, .metric::after, .project-card::after,
+  .medal-glass::after, .patent-gold::after, #projectGrid > [class*="col-"] {
+    animation: none !important;
+  }
+  .project-card::after { display: none; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .panel::after, .focus-card::after, .skill-card::after, .achievement-card::after,
+  .contact-panel::after, .contact-side::after, .research-card::after,
+  .education-card::after, .accordion-item::after, .certificate-banner::after,
+  .metric::after, .project-card::after, .medal-glass::after, .patent-gold::after {
+    animation-play-state: paused;
+  }
+  .panel:hover::after, .focus-card:hover::after, .skill-card:hover::after,
+  .achievement-card:hover::after, .contact-panel:hover::after, .contact-side:hover::after,
+  .research-card:hover::after, .education-card:hover::after, .accordion-item:hover::after,
+  .certificate-banner:hover::after, .metric:hover::after, .project-card:hover::after,
+  .medal-glass:hover::after, .patent-gold:hover::after {
+    animation-play-state: running;
+  }
+}
+
+.profile-img, #galleryCarousel img {
+  user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+.resume-preview {
+  display: block;
+  width: 100%;
+  height: min(760px, calc(90vh - 180px));
+  height: min(760px, calc(90dvh - 180px));
+  min-height: 160px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+}
+@media print {
+  body { display: none !important; }
 }
